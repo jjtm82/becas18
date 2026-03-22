@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>BECAS18 — Martín: La Resistencia de Lima</title>
+<title>La Batalla por la Beca18</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden}
@@ -283,8 +283,8 @@ var PL={
     if(shld){this.state='shield';this.vx=0;}
     else if(D&&onGnd&&!onPlatRef){this.state='crouch';this.vx=0;}
     else{
-      if(L){this.vx=-2.2;if(!U)this.face=-1;}
-      else if(R){this.vx=2.2;if(!U)this.face=1;}
+      if(L){this.vx=-1.6;if(!U)this.face=-1;}
+      else if(R){this.vx=1.6;if(!U)this.face=1;}
       else this.vx=0;
       this.state=!onSurface?'jump':(this.vx!==0?'walk':'idle');
     }
@@ -293,7 +293,7 @@ var PL={
         // Drop through platform
         PL_DROP_PLAT=onPlatRef;PL_DROP_TIMER=26;this.vy=1.5;
       }else{
-        this.vy=-10.8;SFX.jump();
+        this.vy=-9.2;SFX.jump();
       }
     }
     if(K.KeyX&&this.cool<=0){this.fire();this.cool=16;}
@@ -363,7 +363,7 @@ var PL={
 
     if(spr&&spr.complete&&spr.naturalWidth>0){
       // Draw sprite — anchor bottom-center to player.x, player.y
-      var DH=66; // display height in game units
+      var DH=78; // display height in game units
       var scale=DH/spr.naturalHeight;
       var dw=spr.naturalWidth*scale;
       var dh=DH;
@@ -442,6 +442,20 @@ function drawShot(s){
       var syms=['@#!','$%!','!?@','#&!','*@!','%$#'];
       G.fillText(syms[Math.floor(s.age/7)%6],0,-5);
       G.fillStyle='rgba(255,50,50,'+(pulse*.92)+')';G.beginPath();G.moveTo(-4,3);G.lineTo(-8,13);G.lineTo(2,3);G.fill();break;}
+    case 'petitpan':{
+      // Small golden bread roll spinning
+      G.save();G.rotate(s.age*.12*(s.vx>=0?1:-1));
+      // Bread body - golden oval
+      var pg=G.createRadialGradient(-2,-2,1,0,0,9);
+      pg.addColorStop(0,'#f5d06a');pg.addColorStop(0.5,'#d4920a');pg.addColorStop(1,'#8a5500');
+      G.fillStyle=pg;G.beginPath();G.ellipse(0,0,9,7,0,0,Math.PI*2);G.fill();
+      // Bread score lines
+      G.strokeStyle='#8a5500';G.lineWidth=1;
+      G.beginPath();G.moveTo(-6,0);G.quadraticCurveTo(0,-4,6,0);G.stroke();
+      G.beginPath();G.moveTo(-6,0);G.quadraticCurveTo(0,4,6,0);G.stroke();
+      // Shine
+      G.fillStyle='rgba(255,240,180,0.5)';G.beginPath();G.ellipse(-2,-2,4,2.5,.5,0,Math.PI*2);G.fill();
+      G.restore();break;}
     case 'bill':
       r(-11,-6,22,12,'#1a6b1a');r(-11,-6,22,3,'#145014');
       G.fillStyle='#90f090';G.font='5px monospace';G.textAlign='center';G.fillText('$100',0,2);break;
@@ -548,7 +562,7 @@ Enemy.prototype.shoot=function(){
   var type,spd;
   if(this.type==='rata'){type=Math.random()<.6?'knife':'taper';spd=4.1;}
   else if(this.type==='chancho'){type=Math.random()<.5?'bottle':'insult';spd=3.3;}
-  else{type='bill';spd=3.7;}
+  else{type='petitpan';spd=3.7;}
   newShot(this.x,this.y-this.h/2,dx/d*spd,dy/d*spd,type,'en');
 };
 Enemy.prototype.hit=function(){
@@ -598,9 +612,14 @@ Enemy.prototype.d_pan=function(){
     if(this.flash>0)  sprKey='en_hit_'+Math.min(3,Math.floor(this.flash/3));
     var spr=SPR[sprKey];
     if(spr&&spr.complete&&spr.naturalWidth>0){
-      var DH=62,scale=DH/spr.naturalHeight,dw=spr.naturalWidth*scale;
+      var DH=72,dw=spr.naturalWidth*(DH/spr.naturalHeight);
+      // Sprite sheet faces RIGHT by default.
+      // Enemy.draw() flips when face>0, so we need to pre-flip to make default = facing LEFT.
+      G.save();
+      G.scale(-1,1);
       G.drawImage(spr,-dw/2,-DH,dw,DH);
       if(this.flash>0){G.globalAlpha=0.4;G.fillStyle='#fff';G.fillRect(-dw/2,-DH,dw,DH);G.globalAlpha=1;}
+      G.restore();
       return;
     }
   }
@@ -1063,8 +1082,14 @@ BG.prototype.draw=function(){
   var t=Date.now()*.001;
   // Stage 1: use the real Lima background image
   if(this.st===1&&SPR_READY&&SPR['bg_stage1']&&SPR['bg_stage1'].complete&&SPR['bg_stage1'].naturalWidth>0){
+    // Draw blurred background using shadow trick
+    G.save();
+    G.filter='blur(2.5px)';
     G.drawImage(SPR['bg_stage1'],0,0,W,H);
-    G.fillStyle='rgba(0,0,0,0.18)';G.fillRect(0,0,W,H);
+    G.filter='none';
+    // Dark overlay to improve sprite readability
+    G.fillStyle='rgba(0,0,0,0.32)';G.fillRect(0,0,W,H);
+    G.restore();
     return;
   }
   var sky=[['#06001a','#1a082e'],['#0c0200','#2e0e00'],['#000','#100018']];
@@ -1280,8 +1305,8 @@ function drawMenu(){
   var fl=0.5+0.5*Math.sin(Date.now()*.003);
   G.shadowColor='#ff4400';G.shadowBlur=20+fl*14;
   G.fillStyle='hsl('+(25+fl*10)+',100%,55%)';G.textAlign='center';
-  G.font='bold 54px monospace';G.fillText('BECAS18',W/2,105);
-  G.shadowBlur=10;G.fillStyle='#ffcc00';G.font='bold 17px monospace';G.fillText('LA RESISTENCIA DE LIMA',W/2,136);
+  G.font='bold 40px monospace';G.fillText('LA BATALLA POR LA BECA18',W/2,105);
+  G.shadowBlur=10;G.fillStyle='#ffcc00';G.font='bold 14px monospace';G.fillText('LA RESISTENCIA DE LIMA',W/2,136);
   G.shadowBlur=0;
   G.fillStyle='#f5c400';G.font='bold 11px monospace';G.fillText('Juega como MARTÍN — lanza 10s y defiende Lima',W/2,160);
   G.fillStyle='#1a6b1a';G.font='10px monospace';G.fillText('Recoge "Plan de Gobierno" para recuperar vida',W/2,177);
@@ -1479,7 +1504,7 @@ function drawLoading(){
   G.clearRect(0,0,W,H);r(0,0,W,H,'#000');
   G.textAlign='center';
   G.shadowColor='#ffcc00';G.shadowBlur=18;
-  G.fillStyle='#ffcc00';G.font='bold 44px monospace';G.fillText('BECAS18',W/2,180);
+  G.fillStyle='#ffcc00';G.font='bold 32px monospace';G.fillText('LA BATALLA POR LA BECA18',W/2,180);
   G.shadowBlur=0;
   var pct=SPR_TOTAL>0?Math.round(SPR_LOADED/SPR_TOTAL*100):0;
   G.fillStyle='#fff';G.font='16px monospace';G.fillText('Cargando sprites... '+pct+'%',W/2,240);
